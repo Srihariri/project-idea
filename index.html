@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Project Idea Generator for Students</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+body.dark {
+  background: linear-gradient(135deg, #020617, #0f172a);
+}
+
+.container {
+  width: 90%;
+  max-width: 900px;
+  background: #fff;
+  padding: 30px;
+  border-radius: 18px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+}
+
+body.dark .container {
+  background: #020617;
+  color: #e5e7eb;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+select {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+}
+
+body.dark select {
+  background: #020617;
+  color: #e5e7eb;
+  border-color: #334155;
+}
+
+button {
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  color: white;
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
+  transition: 0.2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(79,70,229,0.3);
+}
+
+button.copy {
+  background: linear-gradient(135deg, #10b981, #22c55e);
+}
+
+button.darkbtn {
+  background: linear-gradient(135deg, #334155, #475569);
+}
+
+#output {
+  margin-top: 25px;
+  background: rgba(255,255,255,0.9);
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #e5e7eb;
+  line-height: 1.7;
+}
+
+body.dark #output {
+  background: rgba(2,6,23,0.9);
+  box-shadow: inset 0 0 0 1px #334155;
+}
+
+#output h3 {
+  margin-top: 20px;
+  color: #4f46e5;
+  border-left: 4px solid #4f46e5;
+  padding-left: 10px;
+}
+
+body.dark #output h3 {
+  color: #a5b4fc;
+  border-left-color: #a5b4fc;
+}
+
+#output p {
+  margin: 6px 0;
+  color: #374151;
+}
+
+body.dark #output p {
+  color: #d1d5db;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>Project Idea Generator for Students</h1>
+
+  <div class="controls">
+    <select id="domain">
+        <option>EEE</option>
+        <option>ECE</option>
+        <option>IoT</option>
+        <option>Embedded Systems</option>
+        <option>Web Development</option>
+        <option>Machine Learning</option>
+        <option>Data Science</option>
+        <option>Artificial Intelligence</option>
+        <option>Cyber Security</option>
+        <option>Cloud Computing</option>
+        <option>fashion technology</option>
+    </select>
+
+    <select id="type">
+      <option>Mini Project</option>
+      <option>Major Project</option>
+    </select>
+
+    <button onclick="generateIdea()">Generate</button>
+    <button class="copy" onclick="copyIdea()">📋 Copy</button>
+    <button class="darkbtn" onclick="toggleDark()">🌙 Dark</button>
+  </div>
+
+  <div id="output"></div>
+</div>
+
+<script>
+async function generateIdea() {
+  const domain = document.getElementById("domain").value;
+  const type = document.getElementById("type").value;
+  const output = document.getElementById("output");
+
+  output.innerText = "Generating project idea... ⏳";
+
+  const API_KEY = "AIzaSyCkZ_CZf6NZowR0_X0pOGaOs1MHp-IOLFE";
+
+  const prompt = `
+You are an academic project guide for Indian engineering students.
+
+Generate ONE realistic and syllabus-appropriate project idea.
+
+Domain: ${domain}
+Project Type: ${type}
+
+Include:
+Project Title
+Problem Statement
+Key Features
+Tools / Technologies
+One-line Viva Explanation
+`;
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }]
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!data.candidates) {
+      output.innerText = "❌ No response from AI";
+      return;
+    }
+
+    const text = data.candidates[0].content.parts[0].text;
+    const lines = text.split("\n");
+
+    let html = "";
+    lines.forEach(line => {
+      if (!line.trim() || line === "---") return;
+
+      const l = line.toLowerCase();
+      if (l.includes("project title")) html += "<h3>📌 Project Title</h3>";
+      else if (l.includes("problem")) html += "<h3>❓ Problem Statement</h3>";
+      else if (l.includes("feature")) html += "<h3>⚙️ Key Features</h3>";
+      else if (l.includes("tool")) html += "<h3>🛠 Tools & Technologies</h3>";
+      else if (l.includes("viva")) html += "<h3>🎤 Viva Explanation</h3>";
+      else html += `<p>${line.replace(/\*\*(.*?)\*\*/g,"<b>$1</b>")}</p>`;
+    });
+
+    output.innerHTML = html;
+
+  } catch (err) {
+    output.innerText = "❌ Error: " + err.message;
+  }
+}
+
+function copyIdea() {
+  const text = document.getElementById("output").innerText;
+  if (!text) return alert("Nothing to copy!");
+  navigator.clipboard.writeText(text);
+  alert("✅ Copied!");
+}
+
+function toggleDark() {
+  document.body.classList.toggle("dark");
+}
+</script>
+</body>
+</html>
